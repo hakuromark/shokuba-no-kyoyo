@@ -136,8 +136,12 @@
       font-size: 1.05rem;
       line-height: 2.0;
       color: #2c2416;
-      white-space: pre-line;
       margin-bottom: 32px;
+    }
+
+    ruby rt {
+      font-size: 0.5em;
+      color: #6a5a3a;
     }
 
     .lesson-box {
@@ -263,9 +267,9 @@
     const day = d.getDate();
     const w = WEEKDAYS[d.getDay()];
     document.getElementById('entry-date').textContent = `${d.getFullYear()}年${m}月${day}日（${w}）`;
-    document.getElementById('entry-title').textContent = entry.title;
-    document.getElementById('entry-content').textContent = entry.content;
-    document.getElementById('entry-lesson').textContent = entry.lesson;
+    document.getElementById('entry-title').innerHTML = entry.title;
+    document.getElementById('entry-content').innerHTML = entry.content.replace(/\n/g, '<br>');
+    document.getElementById('entry-lesson').innerHTML = entry.lesson;
   }
 
   document.getElementById('btn-prev').addEventListener('click', () => {

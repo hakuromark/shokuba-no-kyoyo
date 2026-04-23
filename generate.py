@@ -100,7 +100,7 @@ def build_examples_text():
     return '\n'.join(lines)
 
 
-def generate_month_content(year: int, month: int) -> dict:
+def generate_month_content(year: int, month: int, existing_data: dict) -> dict:
     client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
 
     num_days = calendar.monthrange(year, month)[1]
@@ -114,6 +114,12 @@ def generate_month_content(year: int, month: int) -> dict:
 
     examples_text = build_examples_text()
 
+    # 使用済み題名リストを作成（バラエティ確保のため）
+    used_titles_lines = [
+        f'- {v["title"]} ({k})' for k, v in sorted(existing_data.items())
+    ]
+    used_titles_text = '\n'.join(used_titles_lines)
+
     prompt = f"""あなたは日本の職場朝礼で使われる「職場の教養」という日刊小冊子の文章を作成するライターです。
 
 以下のサンプルをよく読んで、同じスタイル・文体・長さで{year_ja}{month_ja}の全{num_days}日分の内容を生成してください。
@@ -123,7 +129,22 @@ def generate_month_content(year: int, month: int) -> dict:
 - 職場の教養: 400〜600文字。実在する人物や架空の人物(Aさん、Bさん、Kさん等)のエピソード、または日本の季節・文化・歴史ネタを取り上げ、職場での学びにつなげる。段落分けして読みやすく。
 - 今日のこころがけ: 15〜20文字。「〜しましょう」で締める短い行動指針。
 - 季節感を大切に（{month_ja}らしいトピックを含める）
-- 重複するテーマは避け、多様な内容にする
+
+【バラエティについて（重要）】
+以下はすでに生成済みの題名一覧です。本文のエピソード・登場人物・素材が重複しないよう注意してください。
+{used_titles_text}
+
+多様性を高めるために以下を意識してください：
+- 登場人物の職業をバラエティ豊かに（農家、医師、教師、漁師、職人、主婦、学生、スポーツ選手、料理人、消防士等）
+- トピックの種類を混ぜる（日本の伝統文化・食文化・地方の風習・偉人や歴史上の人物・ことわざや四字熟語・スポーツ・自然現象・科学・芸術等）
+- 同じ月に似た職場エピソードが続かないよう調整する
+
+【振り仮名（ルビ）について】
+高校生が読めない可能性のある難しい漢字・熟語には<ruby>漢字<rt>よみ</rt></ruby>形式で振り仮名を付けてください。
+付ける目安：常用外の読み・専門用語・固有名詞の難読字・難しい熟語など
+例：<ruby>蔓延<rt>まんえん</rt></ruby>、<ruby>脚気<rt>かっけ</rt></ruby>、<ruby>末梢<rt>まっしょう</rt></ruby>、<ruby>俯瞰<rt>ふかん</rt></ruby>、<ruby>所以<rt>ゆえん</rt></ruby>
+不要な例：会社、仕事、社員、職場、努力、感謝（日常的によく使う漢字）
+注意：JSONの文字列の中にHTMLタグとしてそのまま含めてください。
 
 【サンプル】
 {examples_text}
@@ -133,7 +154,7 @@ def generate_month_content(year: int, month: int) -> dict:
 
 以下のJSON形式で全{num_days}日分を返してください。他の文章は不要です：
 [
-  {{"date": "YYYY-MM-DD", "title": "題名", "content": "職場の教養の本文", "lesson": "今日のこころがけ"}},
+  {{"date": "YYYY-MM-DD", "title": "題名", "content": "職場の教養の本文（rubyタグ含む）", "lesson": "今日のこころがけ"}},
   ...
 ]"""
 
@@ -214,8 +235,8 @@ def main():
         all_data = dict(EXISTING_DATA)
         print("既存データ（スプレッドシート2ヶ月分）を読み込みました")
 
-    # 新しい月を生成
-    new_data = generate_month_content(year, month)
+    # 新しい月を生成（既存データを渡してバラエティを確保）
+    new_data = generate_month_content(year, month, all_data)
     all_data.update(new_data)
 
     # data.jsを更新
